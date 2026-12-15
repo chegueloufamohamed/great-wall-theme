@@ -1724,5 +1724,24 @@ function great_wall_product_search_by_title_and_sku( $search, $wp_query ) {
 	return $search;
 }
 
+/**
+ * Automatically purge LiteSpeed Cache whenever the theme version is bumped,
+ * so header/footer updates (such as tracking pixels) go live immediately.
+ */
+add_action( 'init', 'great_wall_purge_cache_on_theme_update' );
+function great_wall_purge_cache_on_theme_update() {
+	$current_version = wp_get_theme()->get( 'Version' );
+	if ( empty( $current_version ) ) {
+		return;
+	}
 
-
+	if ( get_option( 'great_wall_last_purged_version' ) !== $current_version ) {
+		update_option( 'great_wall_last_purged_version', $current_version );
+		if ( has_action( 'litespeed_purge_all' ) ) {
+			do_action( 'litespeed_purge_all' );
+		}
+		if ( ! headers_sent() ) {
+			header( 'X-LiteSpeed-Purge: *' );
+		}
+	}
+}
